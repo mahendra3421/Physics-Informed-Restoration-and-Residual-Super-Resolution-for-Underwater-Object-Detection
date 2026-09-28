@@ -1,0 +1,19 @@
+--find-links https://download.pytorch.org/whl/cpu
+torch
+torchvision
+ultralytics
+opencv-python
+opencv-contrib-python
+numpy
+scikit-image
+scikit-learn
+fastapi
+uvicorn
+python-multipart
+tensorboard
+einops
+timm
+tqdm
+matplotlib
+requests
+Pillow

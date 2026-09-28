@@ -1,0 +1,28 @@
+# Virtual Environment
+venv/
+*.venv/
+
+# Datasets & Weights
+data/raw/
+data/processed/
+data/synthetic/
+*.pt
+*.pth
+*.onnx
+*.engine
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Tensorboard & Outputs
+outputs/
+reports/*.pdf
+runs/
+
+# Operating system
+.DS_Store
+Thumbs.db
