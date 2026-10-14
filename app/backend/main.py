@@ -15,6 +15,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from models.denoising.enhanced_dncnn import EnhancedDnCNN
+from models.denoising.sr_head import SRHead
 from scripts.inference.pipeline import enhance_and_detect
 from ultralytics import YOLO
 
@@ -32,11 +33,12 @@ app.add_middleware(
 # Global model pointers
 device = "cpu"
 enhance_model = None
+sr_head = None
 yolo_model = None
 
 @app.on_event("startup")
 def load_models():
-    global enhance_model, yolo_model
+    global enhance_model, sr_head, yolo_model
     print("[api] Loading PyTorch & YOLOv8 models into memory...")
     
     # 1. Load Enhanced DnCNN
@@ -47,16 +49,27 @@ def load_models():
         print(f"[api] Loaded Enhanced DnCNN checkpoint from {ckpt_path}")
     enhance_model.eval()
     
-    # 2. Load YOLOv8
+    # 2. Load 2x Residual PixelShuffle SR Head
+    sr_head = SRHead(channels=3, upscale_factor=2, features=64).to(device)
+    sr_ckpt = PROJECT_ROOT / "outputs" / "checkpoints" / "sr_head_best.pt"
+    if sr_ckpt.exists():
+        sr_head.load_state_dict(torch.load(sr_ckpt, map_location=device))
+        print(f"[api] Loaded SRHead checkpoint from {sr_ckpt}")
+    sr_head.eval()
+    
+    # 3. Load YOLOv8
     yolo_model = YOLO("yolov8n.pt")
     print("[api] Loaded YOLOv8n detector successfully.")
 
 @app.get("/health")
 def health_check():
-    return {"status": "healthy", "models_loaded": enhance_model is not None and yolo_model is not None}
+    return {
+        "status": "healthy",
+        "models_loaded": enhance_model is not None and sr_head is not None and yolo_model is not None
+    }
 
 @app.post("/enhance-and-detect")
-async def process_image_endpoint(file: UploadFile = File(...)):
+async def process_image_endpoint(file: UploadFile = File(...), use_sr: bool = True):
     t0 = time.time()
     contents = await file.read()
     
@@ -70,7 +83,14 @@ async def process_image_endpoint(file: UploadFile = File(...)):
     
     # Run end-to-end inference pipeline
     restored_rgb, results, retries = enhance_and_detect(
-        rgb_img, enhance_model, yolo_model, threshold=0.45, max_retries=2, device=device
+        rgb_img,
+        enhance_model,
+        yolo_model,
+        sr_model=sr_head if use_sr else None,
+        use_sr=use_sr,
+        threshold=0.45,
+        max_retries=2,
+        device=device
     )
     
     t1 = time.time()

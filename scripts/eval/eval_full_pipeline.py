@@ -40,6 +40,10 @@ def run_full_ablation_study(data_dir, device="cpu"):
     
     # Load SR Head
     sr_head = SRHead(channels=3, upscale_factor=2, features=64).to(device)
+    sr_ckpt = PROJECT_ROOT / "outputs" / "checkpoints" / "sr_head_best.pt"
+    if sr_ckpt.exists():
+        sr_head.load_state_dict(torch.load(sr_ckpt, map_location=device))
+        print(f"[eval] Loaded SRHead checkpoint from {sr_ckpt.name}")
     sr_model = EnhancedDnCNN_SR(enhanced_model, sr_head).to(device)
     sr_model.eval()
     
@@ -70,7 +74,15 @@ def run_full_ablation_study(data_dir, device="cpu"):
                 preds = yolo_model.predict(u8, device=device, verbose=False)[0]
             else:
                 if use_feedback:
-                    proc_img, preds, _ = enhance_and_detect(degraded, enhanced_model, yolo_model, threshold=0.4, device=device)
+                    proc_img, preds, _ = enhance_and_detect(
+                        degraded,
+                        enhanced_model,
+                        yolo_model,
+                        sr_model=sr_head if use_sr else None,
+                        use_sr=use_sr,
+                        threshold=0.4,
+                        device=device
+                    )
                 else:
                     t_map = get_transmission_map(degraded)
                     deg_t = torch.from_numpy(degraded.transpose(2, 0, 1)).unsqueeze(0).float().to(device)

@@ -3,6 +3,7 @@ venv/
 *.venv/
 
 # Datasets & Weights
+data/
 data/raw/
 data/processed/
 data/synthetic/
@@ -10,6 +11,12 @@ data/synthetic/
 *.pth
 *.onnx
 *.engine
+
+# Node & Frontend
+node_modules/
+app/frontend/node_modules/
+build/
+dist/
 
 # Python bytecode & cache
 __pycache__/

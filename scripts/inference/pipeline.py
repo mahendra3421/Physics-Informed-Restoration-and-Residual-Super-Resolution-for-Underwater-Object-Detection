@@ -11,16 +11,31 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from scripts.data.udcp import get_transmission_map
 
-def enhance_and_detect(image_rgb, enhance_model, yolo_model, threshold=0.5, max_retries=2, device="cpu"):
+def enhance_and_detect(
+    image_rgb,
+    enhance_model,
+    yolo_model,
+    sr_model=None,
+    use_sr=False,
+    threshold=0.5,
+    max_retries=2,
+    device="cpu"
+):
     """
-    End-to-End Pipeline with Confidence-Threshold Feedback Loop:
+    End-to-End Pipeline with Super-Resolution & Confidence-Threshold Feedback Loop:
     1. Computes UDCP transmission map T
     2. Runs 4-channel Enhanced DnCNN restoration
-    3. Runs YOLOv8 detector
-    4. If max confidence < threshold, re-enhances (up to max_retries) before final output.
+    3. (Optional) Applies 2x Residual PixelShuffle Super-Resolution for fine object detail
+    4. Runs YOLOv8 detector
+    5. If max confidence < threshold, feeds restored image back into restoration loop (up to max_retries).
     """
     current_img = image_rgb.copy()
     enhance_model.eval()
+    if sr_model is not None:
+        sr_model.eval()
+    
+    final_rgb = current_img
+    results = None
     
     for attempt in range(max_retries + 1):
         # 1. UDCP transmission map
@@ -36,9 +51,19 @@ def enhance_and_detect(image_rgb, enhance_model, yolo_model, threshold=0.5, max_
             restored_tensor = enhance_model(stacked_input)
             restored_rgb = restored_tensor.squeeze(0).clamp(0, 1).cpu().numpy().transpose(1, 2, 0)
             
+            # Optional 2x Super-Resolution
+            if use_sr and sr_model is not None:
+                if hasattr(sr_model, 'sr'):
+                    sr_tensor = sr_model.sr(restored_tensor)
+                else:
+                    sr_tensor = sr_model(restored_tensor)
+                final_rgb = sr_tensor.squeeze(0).clamp(0, 1).cpu().numpy().transpose(1, 2, 0)
+            else:
+                final_rgb = restored_rgb
+            
         # 4. YOLOv8 detection forward pass
-        restored_u8 = (restored_rgb * 255).astype(np.uint8)
-        results = yolo_model.predict(restored_u8, device=device, verbose=False)[0]
+        final_u8 = (final_rgb * 255).astype(np.uint8)
+        results = yolo_model.predict(final_u8, device=device, verbose=False)[0]
         
         # Check max confidence
         max_conf = 0.0
@@ -46,9 +71,9 @@ def enhance_and_detect(image_rgb, enhance_model, yolo_model, threshold=0.5, max_
             max_conf = float(results.boxes.conf.max().item())
             
         if max_conf >= threshold or attempt == max_retries:
-            return restored_rgb, results, attempt + 1
+            return final_rgb, results, attempt + 1
             
-        # Low confidence: use current restored image as input for next retry iteration
+        # Low confidence: use current restored 1x image as input for next retry iteration
         current_img = restored_rgb.copy()
         
-    return current_img, results, max_retries + 1
+    return final_rgb, results, max_retries + 1
