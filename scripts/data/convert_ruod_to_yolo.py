@@ -12,9 +12,12 @@ if str(PROJECT_ROOT) not in sys.path:
 from scripts.data.unify_annotations import to_yolo_format
 
 RUOD_RAW_DIR = PROJECT_ROOT / "data" / "raw" / "RUOD"
+if not RUOD_RAW_DIR.exists() and (PROJECT_ROOT / "data" / "RUOD").exists():
+    RUOD_RAW_DIR = PROJECT_ROOT / "data" / "RUOD"
+
 OUTPUT_PROCESSED_DIR = PROJECT_ROOT / "data" / "processed" / "ruod"
 
-def convert_coco_json(json_path, img_dir, out_img_dir, out_label_dir, class_map):
+def convert_coco_json(json_path, img_dir, out_img_dir, out_label_dir, class_map, max_samples=None):
     out_img_dir.mkdir(parents=True, exist_ok=True)
     out_label_dir.mkdir(parents=True, exist_ok=True)
     
@@ -34,10 +37,11 @@ def convert_coco_json(json_path, img_dir, out_img_dir, out_label_dir, class_map)
         ymax = ymin + h
         img_id_to_boxes[img_id].append((cat_name, xmin, ymin, xmax, ymax))
         
-    print(f"[ruod] Converting {len(data['images'])} images from {json_path.name}...")
+    total_imgs = len(data['images']) if max_samples is None else min(len(data['images']), max_samples)
+    print(f"[ruod] Converting {total_imgs} images from {json_path.name}...")
     
     count = 0
-    for img_id, info in tqdm(img_id_to_info.items()):
+    for img_id, info in tqdm(list(img_id_to_info.items())[:total_imgs]):
         file_name = info['file_name']
         img_w = info['width']
         img_h = info['height']
@@ -63,7 +67,7 @@ def convert_coco_json(json_path, img_dir, out_img_dir, out_label_dir, class_map)
         
     print(f"[ruod] Successfully converted {count} images and annotations.")
 
-def main():
+def main(max_samples=None):
     ann_dir = RUOD_RAW_DIR / "RUOD_ANN"
     pic_dir = RUOD_RAW_DIR / "RUOD_pic"
     
@@ -100,17 +104,24 @@ names:
         img_dir=pic_dir / "train",
         out_img_dir=OUTPUT_PROCESSED_DIR / "images" / "train",
         out_label_dir=OUTPUT_PROCESSED_DIR / "labels" / "train",
-        class_map=class_map
+        class_map=class_map,
+        max_samples=max_samples
     )
     
     # Convert Test Split
+    test_samples = int(max_samples * 0.25) if max_samples else None
     convert_coco_json(
         json_path=ann_dir / "instances_test.json",
         img_dir=pic_dir / "test",
         out_img_dir=OUTPUT_PROCESSED_DIR / "images" / "test",
         out_label_dir=OUTPUT_PROCESSED_DIR / "labels" / "test",
-        class_map=class_map
+        class_map=class_map,
+        max_samples=test_samples
     )
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--max_samples", type=int, default=None, help="Max images to convert")
+    args = parser.parse_args()
+    main(max_samples=args.max_samples)

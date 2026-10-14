@@ -57,9 +57,14 @@ def load_models():
         print(f"[api] Loaded SRHead checkpoint from {sr_ckpt}")
     sr_head.eval()
     
-    # 3. Load YOLOv8
-    yolo_model = YOLO("yolov8n.pt")
-    print("[api] Loaded YOLOv8n detector successfully.")
+    # 3. Load YOLOv8 (Prioritize fine-tuned underwater detector)
+    uw_ckpt = PROJECT_ROOT / "outputs" / "checkpoints" / "yolov8_underwater.pt"
+    if uw_ckpt.exists():
+        yolo_model = YOLO(str(uw_ckpt))
+        print(f"[api] Loaded fine-tuned underwater detector: {uw_ckpt.name} ({len(yolo_model.names)} marine classes)")
+    else:
+        yolo_model = YOLO("yolov8n.pt")
+        print("[api] Loaded generic YOLOv8n detector successfully.")
 
 @app.get("/health")
 def health_check():

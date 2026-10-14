@@ -29,6 +29,16 @@ def train_yolo(dataset_yaml, epochs=3, imgsz=320, batch=4, device="cpu", name="y
     )
     
     print(f"[yolo] Fine-tuning complete. Checkpoint saved under outputs/yolo_train/{name}")
+    
+    # Copy best weights to canonical checkpoint location
+    ckpt_dir = PROJECT_ROOT / "outputs" / "checkpoints"
+    ckpt_dir.mkdir(parents=True, exist_ok=True)
+    best_pt = PROJECT_ROOT / "outputs" / "yolo_train" / name / "weights" / "best.pt"
+    if best_pt.exists():
+        import shutil
+        shutil.copy(best_pt, ckpt_dir / "yolov8_underwater.pt")
+        print(f"[yolo] Saved underwater detector to {ckpt_dir / 'yolov8_underwater.pt'}")
+        
     return model
 
 if __name__ == "__main__":
