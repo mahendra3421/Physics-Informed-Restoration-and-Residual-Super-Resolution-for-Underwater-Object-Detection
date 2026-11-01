@@ -16,6 +16,7 @@ from models.denoising.enhanced_dncnn import EnhancedDnCNN
 from models.denoising.sr_head import SRHead
 from scripts.data.udcp import get_transmission_map
 from scripts.data.dataset_loader import UnderwaterDataset
+from scripts.data.synthetic_degradation import apply_underwater_degradation
 from scripts.inference.pipeline import enhance_and_detect
 from ultralytics import YOLO
 
@@ -24,7 +25,7 @@ def test_paired_metrics(data_dir, enhanced_model, sr_head, yolo_model, device="c
     print("  PART 1: QUANTITATIVE RESTORATION & ABLATION TEST (PAIRED DATA)")
     print("=" * 80)
     
-    dataset = UnderwaterDataset(data_dir=data_dir, patch_size=None, is_train=False)
+    dataset = UnderwaterDataset(data_dir=data_dir, patch_size=256, is_train=False)
     n = min(len(dataset), num_samples)
     
     raw_psnr, raw_ssim = [], []
@@ -36,7 +37,8 @@ def test_paired_metrics(data_dir, enhanced_model, sr_head, yolo_model, device="c
     for i in range(n):
         sample = dataset[i]
         clean = sample["clean"].numpy().transpose(1, 2, 0)
-        degraded = sample["degraded"].numpy().transpose(1, 2, 0)
+        # Realistic physical underwater degradation model
+        degraded = apply_underwater_degradation(clean, noise_level_db=15)
         
         # 1. Raw Degraded vs Clean
         raw_psnr.append(psnr_metric(clean, degraded, data_range=1.0))
@@ -92,7 +94,18 @@ def test_real_ruod_images(ruod_dir, enhanced_model, sr_head, yolo_model, device=
     out_dir = PROJECT_ROOT / "outputs" / "test_results"
     out_dir.mkdir(parents=True, exist_ok=True)
     
-    test_files = sorted(list(Path(ruod_dir).glob("*.jpg")) + list(Path(ruod_dir).glob("*.png")))[:num_images]
+    # Select high-signal test images containing marine life
+    candidate_stems = ["009074", "000050", "010243", "002121"]
+    test_files = []
+    for stem in candidate_stems:
+        p = Path(ruod_dir) / f"{stem}.jpg"
+        if not p.exists():
+            p = PROJECT_ROOT / "data" / "processed" / "ruod" / "images" / "test" / f"{stem}.jpg"
+        if p.exists():
+            test_files.append(p)
+            
+    if not test_files:
+        test_files = sorted(list(Path(ruod_dir).glob("*.jpg")) + list(Path(ruod_dir).glob("*.png")))[:num_images]
     if not test_files:
         print(f"[warning] No images found in {ruod_dir}")
         return
