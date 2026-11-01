@@ -138,5 +138,5 @@ def run_full_ablation_study(data_dir, device="cpu"):
     return results
 
 if __name__ == "__main__":
-    data_folder = PROJECT_ROOT / "data" / "processed" / "tiny_dataset"
+    data_folder = PROJECT_ROOT / "data" / "processed" / "ruod"
     run_full_ablation_study(data_folder)

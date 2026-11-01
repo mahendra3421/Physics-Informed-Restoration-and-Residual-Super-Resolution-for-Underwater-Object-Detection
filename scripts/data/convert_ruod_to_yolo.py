@@ -53,10 +53,16 @@ def convert_coco_json(json_path, img_dir, out_img_dir, out_label_dir, class_map,
         boxes = img_id_to_boxes.get(img_id, [])
         yolo_lines = to_yolo_format(boxes, img_w, img_h, class_map)
         
-        # Copy image file
+        # Link or copy image file (prefer hardlink/symlink to save disk and time)
         dst_img_path = out_img_dir / file_name
         if not dst_img_path.exists():
-            shutil.copy(src_img_path, dst_img_path)
+            try:
+                os.link(src_img_path, dst_img_path)
+            except Exception:
+                try:
+                    os.symlink(src_img_path.resolve(), dst_img_path)
+                except Exception:
+                    shutil.copy(src_img_path, dst_img_path)
             
         # Save YOLO annotation txt file
         txt_name = Path(file_name).stem + ".txt"

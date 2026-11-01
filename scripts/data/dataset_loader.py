@@ -26,9 +26,16 @@ class UnderwaterDataset(Dataset):
         self.degraded_dir = self.data_dir / "degraded"
         self.transmission_dir = self.data_dir / "transmission"
         
-        self.clean_images = sorted(list(self.clean_dir.glob("*.jpg")) + list(self.clean_dir.glob("*.png")))
+        if self.clean_dir.exists():
+            self.clean_images = sorted(list(self.clean_dir.glob("*.jpg")) + list(self.clean_dir.glob("*.png")))
+        elif (self.data_dir / "images" / "train").exists():
+            self.clean_dir = self.data_dir / "images" / ("train" if is_train else "test")
+            self.clean_images = sorted(list(self.clean_dir.glob("*.jpg")) + list(self.clean_dir.glob("*.png")))
+        else:
+            self.clean_images = sorted(list(self.data_dir.glob("*.jpg")) + list(self.data_dir.glob("*.png")))
+            
         if len(self.clean_images) == 0:
-            raise FileNotFoundError(f"No clean images found in {self.clean_dir}")
+            raise FileNotFoundError(f"No images found in {self.clean_dir} or {self.data_dir}")
             
     def __len__(self):
         return len(self.clean_images)

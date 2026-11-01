@@ -56,7 +56,7 @@ def main():
     parser.add_argument("--epochs_sr", type=int, default=30, help="Epochs for SR Head")
     parser.add_argument("--epochs_yolo", type=int, default=30, help="Epochs for YOLOv8")
     parser.add_argument("--batch_size", type=int, default=16, help="Batch size for GPU")
-    parser.add_argument("--data_dir", type=str, default="data/processed/tiny_dataset", help="Data directory")
+    parser.add_argument("--data_dir", type=str, default="data/processed/ruod", help="Data directory")
     args = parser.parse_args()
 
     device = verify_gpu()

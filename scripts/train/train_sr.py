@@ -141,7 +141,7 @@ def train_sr_head(data_dir, epochs=5, batch_size=4, lr=5e-4, patch_size=128, dev
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--data_dir", type=str, default=str(PROJECT_ROOT / "data" / "processed" / "tiny_dataset"))
+    parser.add_argument("--data_dir", type=str, default=str(PROJECT_ROOT / "data" / "processed" / "ruod"))
     parser.add_argument("--epochs", type=int, default=5)
     parser.add_argument("--batch_size", type=int, default=4)
     parser.add_argument("--lr", type=float, default=5e-4)

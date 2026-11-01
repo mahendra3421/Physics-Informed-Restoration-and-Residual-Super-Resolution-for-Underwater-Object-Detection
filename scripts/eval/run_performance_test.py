@@ -223,7 +223,7 @@ def main():
         print("[init] Loaded generic YOLOv8n detector.")
     
     # Run tests
-    paired_data_dir = PROJECT_ROOT / "data" / "processed" / "tiny_dataset"
+    paired_data_dir = PROJECT_ROOT / "data" / "processed" / "ruod"
     test_paired_metrics(paired_data_dir, enhanced_model, sr_head, yolo_model, device=device, num_samples=10)
     
     ruod_dir = PROJECT_ROOT / "data" / "RUOD" / "RUOD_pic" / "test"

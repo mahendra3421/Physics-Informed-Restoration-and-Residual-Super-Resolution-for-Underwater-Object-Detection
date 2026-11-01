@@ -98,7 +98,7 @@ def train_enhanced_dncnn(data_dir, epochs=3, batch_size=4, lr=1e-3, patch_size=6
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--data_dir", type=str, default=str(PROJECT_ROOT / "data" / "processed" / "tiny_dataset"))
+    parser.add_argument("--data_dir", type=str, default=str(PROJECT_ROOT / "data" / "processed" / "ruod"))
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--batch_size", type=int, default=4)
     parser.add_argument("--lr", type=float, default=1e-3)

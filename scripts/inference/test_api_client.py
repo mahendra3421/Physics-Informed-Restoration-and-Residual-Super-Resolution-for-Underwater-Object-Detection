@@ -2,7 +2,7 @@ import requests
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-sample_img_path = PROJECT_ROOT / "data" / "processed" / "tiny_dataset" / "degraded" / "sample_0000.png"
+sample_img_path = PROJECT_ROOT / "data" / "processed" / "ruod" / "images" / "test" / "000001.jpg"
 
 if not sample_img_path.exists():
     print(f"Sample image not found at {sample_img_path}")
