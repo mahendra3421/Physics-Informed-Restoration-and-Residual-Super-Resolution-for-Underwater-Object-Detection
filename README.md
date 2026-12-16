@@ -2,7 +2,7 @@
 title: Underwater Object Detection
 emoji: 🌊
 colorFrom: blue
-colorTo: cyan
+colorTo: indigo
 sdk: gradio
 app_file: space_app.py
 app_port: 7860
