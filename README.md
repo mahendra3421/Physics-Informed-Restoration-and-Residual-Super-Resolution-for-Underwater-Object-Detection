@@ -1,3 +1,14 @@
+---
+title: Underwater Object Detection
+emoji: 🌊
+colorFrom: blue
+colorTo: cyan
+sdk: gradio
+app_file: space_app.py
+app_port: 7860
+license: mit
+---
+
 # Physics Informed Restoration and Residual Super-Resolution for Underwater Object Detection
 
 **📦 Repository:** https://github.com/mahendra3421/Physics-Informed-Restoration-and-Residual-Super-Resolution-for-Underwater-Object-Detection
@@ -81,6 +92,8 @@ underwater-detection/
 │   └── Underwater_Detection_Colab_Training.ipynb
 │
 ├── outputs/checkpoints/              # Pre-trained PyTorch & YOLOv8n weights (~12.2 MB total)
+├── space_app.py                      # Hugging Face Spaces entry (3D React UI + FastAPI + /gradio)
+├── packages.txt                      # System apt dependencies (ffmpeg, OpenGL libs)
 ├── requirements.txt                  # Python dependencies
 ├── run.sh                            # Single-command FastAPI + React launcher
 ├── LICENSE                           # MIT License
@@ -145,10 +158,13 @@ python scripts/eval/run_performance_test.py
 python scripts/inference/test_full_system.py
 ```
 
-### 6. Deploy Live for Free (Hugging Face Spaces + Optional Vercel)
-A multi-stage `Dockerfile` (building the React UI + FastAPI + CPU PyTorch + `ffmpeg`) is included at the repository root:
-1. Create a new **Docker Space** at `https://huggingface.co/new-space` (Free `CPU basic · 16 GB RAM`, **Public**).
-2. Connect or push this repository (`Dockerfile` automatically serves the React 3D Ocean UI and FastAPI API on port `7860`).
+### 6. Deploy Live for Free (Hugging Face Spaces — Free Tier + Optional Vercel)
+The repository is pre-configured (`space_app.py`, `packages.txt`, `requirements.txt`, and prebuilt `app/frontend/build/`) to run on Hugging Face Spaces' **100% Free Gradio tier**:
+1. Create a new Space at `https://huggingface.co/new-space` and choose:
+   - **Space SDK:** `Gradio` → **`Blank`**
+   - **Space hardware:** **`CPU Basic`** (`Free tier · 2 vCPU · 16 GB RAM`)
+   - **Visibility:** **`Public`**
+2. Connect or push this repository. Hugging Face executes `python space_app.py` on port `7860`, serving the full **3D Ocean React UI + FastAPI REST API at `/`** (plus a Gradio tab at `/gradio`).
 3. *(Optional Vercel URL)* Import `app/frontend` into **Vercel** and set `REACT_APP_API_URL` to your Hugging Face Space URL.
 
 ---

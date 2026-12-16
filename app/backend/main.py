@@ -413,21 +413,33 @@ async def process_video_endpoint(
 
 
 FRONTEND_BUILD_DIR = PROJECT_ROOT / "app" / "frontend" / "build"
-if FRONTEND_BUILD_DIR.exists() and (FRONTEND_BUILD_DIR / "index.html").exists():
-    static_dir = FRONTEND_BUILD_DIR / "static"
-    if static_dir.exists():
-        app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
-    @app.get("/")
-    def serve_frontend_root():
-        return FileResponse(str(FRONTEND_BUILD_DIR / "index.html"))
 
-    @app.get("/{full_path:path}")
-    def serve_frontend_spa(full_path: str):
-        candidate = FRONTEND_BUILD_DIR / full_path
-        if candidate.is_file():
-            return FileResponse(str(candidate))
-        return FileResponse(str(FRONTEND_BUILD_DIR / "index.html"))
+def mount_frontend_spa(target_app: FastAPI = app):
+    """Mount compiled React static assets and SPA catch-all after API/Gradio routes."""
+    if getattr(target_app.state, "_frontend_mounted", False):
+        return
+    if FRONTEND_BUILD_DIR.exists() and (FRONTEND_BUILD_DIR / "index.html").exists():
+        static_dir = FRONTEND_BUILD_DIR / "static"
+        if static_dir.exists():
+            target_app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+        @target_app.get("/")
+        def serve_frontend_root():
+            return FileResponse(str(FRONTEND_BUILD_DIR / "index.html"))
+
+        @target_app.get("/{full_path:path}")
+        def serve_frontend_spa(full_path: str):
+            candidate = FRONTEND_BUILD_DIR / full_path
+            if candidate.is_file():
+                return FileResponse(str(candidate))
+            return FileResponse(str(FRONTEND_BUILD_DIR / "index.html"))
+
+        target_app.state._frontend_mounted = True
+
+
+if os.environ.get("DEFER_FRONTEND_MOUNT") != "1":
+    mount_frontend_spa(app)
 
 
 if __name__ == "__main__":
