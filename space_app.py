@@ -159,6 +159,11 @@ OCEAN_HEADER_HTML = """
     --input-background-fill: #f6fafd !important;
     --input-border-color: #d6e4f0 !important;
     --input-text-color: #0f2537 !important;
+    --code-background-fill: #e0f2fe !important;
+    --table-even-background-fill: #ffffff !important;
+    --table-odd-background-fill: #f6fafd !important;
+    --table-row-focus: #e0f2fe !important;
+    --table-border-color: #d6e4f0 !important;
     color-scheme: light !important;
   }
   .gradio-container {
@@ -166,6 +171,35 @@ OCEAN_HEADER_HTML = """
     color: #0f2537 !important;
     max-width: 1240px !important;
     margin: 0 auto !important;
+  }
+  .gradio-container code,
+  .gradio-container pre,
+  .gradio-container .prose code {
+    background-color: #e0f2fe !important;
+    color: #075985 !important;
+    border: 1px solid #bae6fd !important;
+    border-radius: 6px !important;
+    padding: 1px 6px !important;
+    font-weight: 600 !important;
+  }
+  .gradio-container table,
+  .gradio-container thead,
+  .gradio-container tbody,
+  .gradio-container tr,
+  .gradio-container th,
+  .gradio-container td,
+  .gradio-container .table-wrap {
+    background-color: #ffffff !important;
+    color: #0f2537 !important;
+    border-color: #d6e4f0 !important;
+  }
+  .gradio-container thead th {
+    background-color: #f1f7fc !important;
+    color: #0b6e87 !important;
+    font-weight: 700 !important;
+  }
+  .gradio-container tbody tr:nth-child(even) td {
+    background-color: #f8fbfe !important;
   }
   .gradio-container input[type="range"] {
     accent-color: #0284c7 !important;
