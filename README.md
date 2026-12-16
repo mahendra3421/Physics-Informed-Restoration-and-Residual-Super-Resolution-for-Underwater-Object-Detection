@@ -5,7 +5,6 @@ colorFrom: blue
 colorTo: indigo
 sdk: gradio
 app_file: space_app.py
-app_port: 7860
 license: mit
 ---
 
@@ -164,7 +163,7 @@ The repository is pre-configured (`space_app.py`, `packages.txt`, `requirements.
    - **Space SDK:** `Gradio` → **`Blank`**
    - **Space hardware:** **`ZeroGPU` (`Free`)** (or `CPU Basic` if available on your account)
    - **Visibility:** **`Public`**
-2. Connect or push this repository. Hugging Face executes `python space_app.py` on port `7860`, serving the full **3D Ocean React UI + FastAPI REST API at `/`** plus a `@spaces.GPU`-accelerated Gradio view at `/gradio`.
+2. Connect or push this repository. Hugging Face runs `space_app.py` with ZeroGPU (`@spaces.GPU`) for live Image Inspection (with built-in RUOD samples, UDCP transmission maps, optional $2\times$ SR, and detection tables) and H.264 Video Clip Processing.
 3. *(Optional Vercel URL)* Import `app/frontend` into **Vercel** and set `REACT_APP_API_URL` to your Hugging Face Space URL.
 
 ---

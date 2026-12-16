@@ -42,6 +42,8 @@ app.add_middleware(
 
 
 def _detect_device():
+    if os.environ.get("SPACES_ZERO_GPU") == "1":
+        return "cpu"
     if torch.cuda.is_available():
         return "cuda"
     if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
@@ -278,33 +280,26 @@ async def process_image_endpoint(
     return JSONResponse(payload)
 
 
-@app.post("/enhance-video")
-async def process_video_endpoint(
-    file: UploadFile = File(...),
-    use_sr: bool = Form(False),
-    conf_threshold: float = Form(0.30),
-    max_frames: int = Form(45),
-    frame_stride: int = Form(2),
+def _run_video_pipeline(
+    video_path: Path,
+    use_sr: bool = False,
+    conf_threshold: float = 0.30,
+    max_frames: int = 45,
+    frame_stride: int = 2,
+    out_video_path: Path | None = None,
 ):
+    """Process a video file through restoration, optional SR, and YOLOv8 detection."""
     _ensure_models_loaded()
     t0 = time.time()
-    suffix = (Path(file.filename or "clip.mp4").suffix or ".mp4").lower()
-    if suffix in {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff", ".gif"}:
-        return JSONResponse(
-            {"error": "Static image detected. Please switch to 'Image Inspection' or upload a video file (.mp4, .mov, .webm, .avi)."},
-            status_code=400,
-        )
 
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp_path = Path(tmpdir)
-        in_path = tmp_path / f"input{suffix}"
         raw_out_path = tmp_path / "raw_out.mp4"
         web_out_path = tmp_path / "web_out.mp4"
 
-        in_path.write_bytes(await file.read())
-        cap = cv2.VideoCapture(str(in_path))
+        cap = cv2.VideoCapture(str(video_path))
         if not cap.isOpened():
-            return JSONResponse({"error": "Could not open uploaded video file"}, status_code=400)
+            raise ValueError("Could not open uploaded video file")
 
         fps = float(cap.get(cv2.CAP_PROP_FPS) or 24.0)
         if not (1.0 <= fps <= 120.0):
@@ -349,7 +344,6 @@ async def process_video_endpoint(
                 cname = d["class_name"]
                 class_counts[cname] = class_counts.get(cname, 0) + 1
 
-            # Ensure even dimensions for H.264 / avc1 browser compatibility
             ah, aw = annotated_bgr.shape[:2]
             ew, eh = (aw // 2) * 2, (ah // 2) * 2
             if ew != aw or eh != ah:
@@ -367,7 +361,7 @@ async def process_video_endpoint(
                     w_try.release()
                 if writer is None:
                     cap.release()
-                    return JSONResponse({"error": "Failed to initialize video encoder"}, status_code=500)
+                    raise RuntimeError("Failed to initialize video encoder")
 
             writer.write(annotated_bgr)
             if len(annotated_frames_b64) < 6:
@@ -381,7 +375,7 @@ async def process_video_endpoint(
             writer.release()
 
         if processed_frames == 0 or not raw_out_path.exists() or raw_out_path.stat().st_size == 0:
-            return JSONResponse({"error": "No readable video frames found in file"}, status_code=400)
+            raise ValueError("No readable video frames found in file")
 
         final_video_path = raw_out_path
         ffmpeg_bin = shutil.which("ffmpeg")
@@ -396,9 +390,11 @@ async def process_video_endpoint(
                 final_video_path = web_out_path
                 codec_used = "h264"
 
-        video_b64 = base64.b64encode(final_video_path.read_bytes()).decode("utf-8")
+        video_bytes = final_video_path.read_bytes()
+        if out_video_path is not None:
+            Path(out_video_path).write_bytes(video_bytes)
 
-    return JSONResponse({
+    return {
         "status": "success",
         "device": device,
         "codec": codec_used,
@@ -408,8 +404,42 @@ async def process_video_endpoint(
         "latency_seconds": round(time.time() - t0, 3),
         "class_detection_counts": class_counts,
         "sample_keyframes_base64": annotated_frames_b64[:6],
-        "video_base64": f"data:video/mp4;base64,{video_b64}",
-    })
+    }, video_bytes
+
+
+@app.post("/enhance-video")
+async def process_video_endpoint(
+    file: UploadFile = File(...),
+    use_sr: bool = Form(False),
+    conf_threshold: float = Form(0.30),
+    max_frames: int = Form(45),
+    frame_stride: int = Form(2),
+):
+    suffix = (Path(file.filename or "clip.mp4").suffix or ".mp4").lower()
+    if suffix in {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff", ".gif"}:
+        return JSONResponse(
+            {"error": "Static image detected. Please switch to 'Image Inspection' or upload a video file (.mp4, .mov, .webm, .avi)."},
+            status_code=400,
+        )
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        in_path = Path(tmpdir) / f"input{suffix}"
+        in_path.write_bytes(await file.read())
+        try:
+            payload, video_bytes = _run_video_pipeline(
+                in_path,
+                use_sr=use_sr,
+                conf_threshold=conf_threshold,
+                max_frames=max_frames,
+                frame_stride=frame_stride,
+            )
+        except ValueError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+        except RuntimeError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=500)
+
+    payload["video_base64"] = f"data:video/mp4;base64,{base64.b64encode(video_bytes).decode('utf-8')}"
+    return JSONResponse(payload)
 
 
 FRONTEND_BUILD_DIR = PROJECT_ROOT / "app" / "frontend" / "build"
