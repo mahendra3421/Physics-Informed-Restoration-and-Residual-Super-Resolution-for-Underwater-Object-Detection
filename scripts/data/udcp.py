@@ -49,9 +49,11 @@ def refine_transmission(img_gray, transmission, radius=40, eps=1e-3):
             d=9, sigmaColor=75, sigmaSpace=75
         ) / 255.0
 
-def get_transmission_map(image_path_or_array):
+def get_transmission_map(image_path_or_array, max_dim=512):
     """
     Calculates refined UDCP transmission map for a given image path or RGB numpy array (0-1 float).
+    Downscales large images temporarily to `max_dim` before guided filtering for real-time speed,
+    then upsamples smoothly back to original resolution.
     Returns single-channel H x W numpy float array (0-1).
     """
     if isinstance(image_path_or_array, (str, Path)):
@@ -62,9 +64,23 @@ def get_transmission_map(image_path_or_array):
         if img.max() > 1.0:
             img = img / 255.0
 
-    gray = cv2.cvtColor((img * 255).astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32) / 255.0
-    dark = get_dark_channel(img)
-    water_light = estimate_water_light(img, dark)
-    t = compute_transmission(img, water_light)
+    orig_h, orig_w = img.shape[:2]
+    scale = 1.0
+    if max_dim and max(orig_h, orig_w) > max_dim:
+        scale = max_dim / float(max(orig_h, orig_w))
+        work_w = max(int(round(orig_w * scale)), 32)
+        work_h = max(int(round(orig_h * scale)), 32)
+        work_img = cv2.resize(img, (work_w, work_h), interpolation=cv2.INTER_AREA)
+    else:
+        work_img = img
+
+    gray = cv2.cvtColor((work_img * 255).astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32) / 255.0
+    dark = get_dark_channel(work_img)
+    water_light = estimate_water_light(work_img, dark)
+    t = compute_transmission(work_img, water_light)
     t_refined = refine_transmission(gray, t)
-    return t_refined
+
+    if scale != 1.0:
+        t_refined = cv2.resize(t_refined, (orig_w, orig_h), interpolation=cv2.INTER_LINEAR)
+
+    return np.clip(t_refined, 0.1, 1.0).astype(np.float32)

@@ -18,6 +18,7 @@ from scripts.data.udcp import get_transmission_map
 from scripts.data.dataset_loader import UnderwaterDataset
 from scripts.data.synthetic_degradation import apply_underwater_degradation
 from scripts.inference.pipeline import enhance_and_detect
+from scripts.eval.uw_metrics import compute_uiqm, compute_uciqe
 from ultralytics import YOLO
 
 def test_paired_metrics(data_dir, enhanced_model, sr_head, yolo_model, device="cpu", num_samples=10):
@@ -175,6 +176,9 @@ def test_real_ruod_images(ruod_dir, enhanced_model, sr_head, yolo_model, device=
                 )
                 
         print(f"  • Resolution Progression: Raw {rgb_small.shape[1]}x{rgb_small.shape[0]} ➔ 2x SR {sr_rgb.shape[1]}x{sr_rgb.shape[0]}")
+        raw_uiqm, sr_uiqm = compute_uiqm(rgb_small), compute_uiqm(sr_rgb)
+        raw_uciqe, sr_uciqe = compute_uciqe(rgb_small), compute_uciqe(sr_rgb)
+        print(f"  • Underwater Quality:     UIQM {raw_uiqm:.3f} ➔ {sr_uiqm:.3f} | UCIQE {raw_uciqe:.4f} ➔ {sr_uciqe:.4f}")
         print(f"  • Stage Latencies:")
         print(f"     - UDCP Fog Map:      {t_udcp*1000:5.1f} ms")
         print(f"     - 4-Ch Enhanced DnCNN: {t_enh*1000:5.1f} ms")
@@ -207,7 +211,7 @@ def test_real_ruod_images(ruod_dir, enhanced_model, sr_head, yolo_model, device=
     print("=" * 80)
 
 def main():
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
     print(f"\n[init] Initializing live test suite on device: {device.upper()}")
     
     # 1. Load Enhanced DnCNN

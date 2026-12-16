@@ -90,9 +90,24 @@ def main():
     if not ok:
         return
 
-    # Step 3: Run Full Ablation Study (Phase 4)
+    # Step 3: Fine-tune YOLOv8 on Full RUOD Dataset
+    ok = run_step(
+        "Step 3: Fine-tuning YOLOv8 Underwater Object Detector",
+        [
+            "scripts/train/train_yolo.py",
+            "--data_yaml", f"{args.data_dir}/ruod_dataset.yaml",
+            "--model", "yolov8s.pt",
+            "--epochs", str(args.epochs_yolo),
+            "--imgsz", "640",
+            "--batch", str(batch_size),
+        ]
+    )
+    if not ok:
+        return
+
+    # Step 4: Run Full Ablation Study (Phase 4)
     run_step(
-        "Step 3: Running Full Pipeline 4-Way Ablation Study",
+        "Step 4: Running Full Pipeline 4-Way Ablation Study",
         ["scripts/eval/eval_full_pipeline.py"]
     )
 
