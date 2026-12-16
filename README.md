@@ -10,8 +10,9 @@ license: mit
 
 # Physics Informed Restoration and Residual Super-Resolution for Underwater Object Detection
 
-**🌐 Live Demo:** https://huggingface.co/spaces/mahendra3421/underwater-object-detection
-**📦 Repository:** https://github.com/mahendra3421/Physics-Informed-Restoration-and-Residual-Super-Resolution-for-Underwater-Object-Detection
+**🌐 Live Demo:** https://huggingface.co/spaces/mahendra3421/underwater-object-detection  
+**📦 Repository:** https://github.com/mahendra3421/Physics-Informed-Restoration-and-Residual-Super-Resolution-for-Underwater-Object-Detection  
+**📊 Dataset (RUOD):** https://github.com/dlut-dimt/RUOD
 
 > **Research-Grade Implementation** — An integrated underwater perception system combining physics-informed optical restoration, $2\times$ residual super-resolution, domain-adapted YOLOv8n detection, and an interactive **3D Ocean FastAPI + React** web application.
 
@@ -126,7 +127,7 @@ chmod +x run.sh
 - **FastAPI Backend & Docs:** `http://localhost:8000/docs`
 
 ### 3. Prepare Dataset (Optional — For Retraining)
-Place the RUOD dataset under `data/RUOD/` and convert annotations to YOLO format:
+Download the official **RUOD** benchmark from [dlut-dimt/RUOD](https://github.com/dlut-dimt/RUOD) (or run `python scripts/data/download_dataset.py --dataset ruod`), place it under `data/RUOD/`, and convert annotations to YOLO format:
 ```bash
 python scripts/data/convert_ruod_to_yolo.py
 ```
