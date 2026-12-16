@@ -10,6 +10,7 @@ license: mit
 
 # Physics Informed Restoration and Residual Super-Resolution for Underwater Object Detection
 
+**🌐 Live Demo:** https://huggingface.co/spaces/mahendra3421/underwater-object-detection
 **📦 Repository:** https://github.com/mahendra3421/Physics-Informed-Restoration-and-Residual-Super-Resolution-for-Underwater-Object-Detection
 
 > **Research-Grade Implementation** — An integrated underwater perception system combining physics-informed optical restoration, $2\times$ residual super-resolution, domain-adapted YOLOv8n detection, and an interactive **3D Ocean FastAPI + React** web application.
