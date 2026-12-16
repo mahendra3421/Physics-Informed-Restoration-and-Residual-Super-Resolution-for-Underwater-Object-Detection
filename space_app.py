@@ -128,16 +128,154 @@ def load_sample_image(sample_name: str):
 
 
 OCEAN_HEADER_HTML = """
-<div style="background: linear-gradient(135deg, #06283D 0%, #0A4D68 55%, #088395 100%);
-            padding: 22px 26px; border-radius: 14px; color: #F0F9FF; margin-bottom: 12px;
-            box-shadow: 0 8px 24px rgba(6, 40, 61, 0.25);">
-  <h1 style="margin: 0 0 6px 0; font-size: 1.55rem; font-weight: 700; color: #FFFFFF;">
-    🌊 Physics-Informed Restoration &amp; Residual Super-Resolution for Underwater Object Detection
-  </h1>
-  <p style="margin: 0; font-size: 0.95rem; opacity: 0.92; color: #E0F2FE;">
-    4-Channel UDCP Physics Prior [R, G, B, T(x)] &rarr; Enhanced DnCNN (RDB + CBAM) &rarr;
-    2&times; Residual PixelShuffle SR &rarr; Domain-Adapted 10-Class YOLOv8n
-  </p>
+<style>
+  /* Match local React Ocean theme (overrides Gradio default dark/orange theme) */
+  :root, body, .gradio-container, .dark {
+    --body-background-fill: #eef5fa !important;
+    --background-fill-primary: #ffffff !important;
+    --background-fill-secondary: #f6fafd !important;
+    --block-background-fill: #ffffff !important;
+    --block-border-color: #d6e4f0 !important;
+    --block-label-background-fill: #f6fafd !important;
+    --block-label-text-color: #0f2537 !important;
+    --block-title-text-color: #0f2537 !important;
+    --body-text-color: #0f2537 !important;
+    --body-text-color-subdued: #526a80 !important;
+    --border-color-primary: #d6e4f0 !important;
+    --color-accent: #0284c7 !important;
+    --color-accent-soft: #e0f2fe !important;
+    --button-primary-background-fill: linear-gradient(135deg, #0284c7, #0b6e87) !important;
+    --button-primary-background-fill-hover: linear-gradient(135deg, #0369a1, #075985) !important;
+    --button-primary-text-color: #ffffff !important;
+    --button-secondary-background-fill: #f6fafd !important;
+    --button-secondary-background-fill-hover: #e0f2fe !important;
+    --button-secondary-text-color: #0f2537 !important;
+    --button-secondary-border-color: #d6e4f0 !important;
+    --slider-color: #0284c7 !important;
+    --checkbox-background-color-selected: #0284c7 !important;
+    --checkbox-border-color-selected: #0284c7 !important;
+    color-scheme: light !important;
+  }
+  .gradio-container {
+    background: radial-gradient(circle at 18% 0%, #e1effa 0%, #eef5fa 48%, #eaf2f8 100%) !important;
+    color: #0f2537 !important;
+    max-width: 1240px !important;
+    margin: 0 auto !important;
+  }
+  .gradio-container input[type="range"] {
+    accent-color: #0284c7 !important;
+  }
+  .gradio-container button.primary {
+    background: linear-gradient(135deg, #0284c7, #0b6e87) !important;
+    color: #ffffff !important;
+    border: none !important;
+  }
+  .gradio-container .tab-nav button.selected {
+    color: #0284c7 !important;
+    border-bottom-color: #0284c7 !important;
+  }
+  .ocean-hero-card {
+    background: linear-gradient(145deg, #031524 0%, #072942 55%, #0a4864 100%);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 18px;
+    padding: 24px 28px;
+    color: #ffffff;
+    box-shadow: 0 18px 42px rgba(4, 24, 42, 0.20);
+    margin-bottom: 14px;
+  }
+  .ocean-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.10em;
+    text-transform: uppercase;
+    color: #38bdf8;
+    margin-bottom: 6px;
+  }
+  .ocean-hero-title {
+    margin: 0 0 8px 0;
+    font-size: 1.55rem;
+    font-weight: 750;
+    line-height: 1.25;
+    color: #ffffff;
+  }
+  .ocean-hero-sub {
+    margin: 0 0 14px 0;
+    font-size: 0.92rem;
+    color: #bae6fd;
+  }
+  .ocean-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    color: #6ee7b7;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+  .ocean-stages-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .ocean-stage-card {
+    background: #ffffff;
+    border: 1px solid #d6e4f0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: 0 2px 8px rgba(15, 37, 55, 0.04);
+  }
+  .ocean-stage-num {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #0b6e87;
+    margin-bottom: 3px;
+  }
+  .ocean-stage-name {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0f2537;
+    margin-bottom: 3px;
+  }
+  .ocean-stage-desc {
+    font-size: 0.78rem;
+    color: #526a80;
+    line-height: 1.35;
+  }
+</style>
+
+<div class="ocean-hero-card">
+  <div class="ocean-eyebrow">&#9670; Autonomous Marine Perception Lab</div>
+  <h1 class="ocean-hero-title">Physics Informed Restoration and Residual Super-Resolution for Underwater Object Detection</h1>
+  <p class="ocean-hero-sub">UDCP Optical Transmission &middot; Enhanced DnCNN (RDB + CBAM) &middot; 2&times; PixelShuffle SR &middot; Adapted YOLOv8n</p>
+  <span class="ocean-status-pill">&#9679; ZEROGPU READY &middot; CUDA</span>
+</div>
+
+<div class="ocean-stages-grid">
+  <div class="ocean-stage-card">
+    <div class="ocean-stage-num">STAGE 01</div>
+    <div class="ocean-stage-name">UDCP Physics Map</div>
+    <div class="ocean-stage-desc">Green-blue dark channel transmission T(x) with guided edge filtering.</div>
+  </div>
+  <div class="ocean-stage-card">
+    <div class="ocean-stage-num">STAGE 02</div>
+    <div class="ocean-stage-name">Enhanced DnCNN</div>
+    <div class="ocean-stage-desc">4-channel [R,G,B,T] backbone with RDB + CBAM attention blocks.</div>
+  </div>
+  <div class="ocean-stage-card">
+    <div class="ocean-stage-num">STAGE 03</div>
+    <div class="ocean-stage-name">2&times; PixelShuffle SR</div>
+    <div class="ocean-stage-desc">Zero-initialized residual sub-pixel upscaling over bilinear skip.</div>
+  </div>
+  <div class="ocean-stage-card">
+    <div class="ocean-stage-num">STAGE 04</div>
+    <div class="ocean-stage-name">Adapted YOLOv8n</div>
+    <div class="ocean-stage-desc">10-class RUOD marine detector with confidence feedback loop.</div>
+  </div>
 </div>
 """
 
