@@ -109,7 +109,7 @@ underwater-detection/
 # Python environment
 python3 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-local.txt
 
 # React frontend dependencies
 cd app/frontend
@@ -158,13 +158,13 @@ python scripts/eval/run_performance_test.py
 python scripts/inference/test_full_system.py
 ```
 
-### 6. Deploy Live for Free (Hugging Face Spaces — Free Tier + Optional Vercel)
-The repository is pre-configured (`space_app.py`, `packages.txt`, `requirements.txt`, and prebuilt `app/frontend/build/`) to run on Hugging Face Spaces' **100% Free Gradio tier**:
+### 6. Deploy Live for Free (Hugging Face Spaces — ZeroGPU Free Tier + Optional Vercel)
+The repository is pre-configured (`space_app.py`, `packages.txt`, `requirements.txt`, and prebuilt `app/frontend/build/`) to run on Hugging Face Spaces' **100% Free ZeroGPU tier**:
 1. Create a new Space at `https://huggingface.co/new-space` and choose:
    - **Space SDK:** `Gradio` → **`Blank`**
-   - **Space hardware:** **`CPU Basic`** (`Free tier · 2 vCPU · 16 GB RAM`)
+   - **Space hardware:** **`ZeroGPU` (`Free`)** (or `CPU Basic` if available on your account)
    - **Visibility:** **`Public`**
-2. Connect or push this repository. Hugging Face executes `python space_app.py` on port `7860`, serving the full **3D Ocean React UI + FastAPI REST API at `/`** (plus a Gradio tab at `/gradio`).
+2. Connect or push this repository. Hugging Face executes `python space_app.py` on port `7860`, serving the full **3D Ocean React UI + FastAPI REST API at `/`** plus a `@spaces.GPU`-accelerated Gradio view at `/gradio`.
 3. *(Optional Vercel URL)* Import `app/frontend` into **Vercel** and set `REACT_APP_API_URL` to your Hugging Face Space URL.
 
 ---

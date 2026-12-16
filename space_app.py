@@ -1,9 +1,9 @@
-"""Hugging Face Spaces entry point (Gradio SDK, free tier).
+"""Hugging Face Spaces entry point (Gradio SDK, ZeroGPU / CPU compatible).
 
 Runs Uvicorn on 0.0.0.0:7860 serving:
   - /           : Interactive 3D Ocean React dashboard (from app/frontend/build)
   - /enhance-*  : FastAPI REST inference endpoints
-  - /gradio     : Gradio UI fallback
+  - /gradio     : Gradio UI backed by ZeroGPU (@spaces.GPU)
 """
 
 import base64
@@ -20,18 +20,39 @@ ROOT_DIR = Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+try:
+    import spaces  # Preinstalled on Hugging Face ZeroGPU Spaces
+except ImportError:
+    class _DummySpaces:
+        @staticmethod
+        def GPU(fn=None, **_kwargs):
+            if fn is None:
+                return lambda f: f
+            return fn
+
+    spaces = _DummySpaces()
+
 import app.backend.main as backend_main  # noqa: E402
 
 try:
     import cv2
     import gradio as gr
     import numpy as np
+    import torch
     from PIL import Image
 
+    @spaces.GPU
     def gradio_detect(image_rgb, use_sr: bool, conf_threshold: float):
-        """Run the physics-informed restoration + YOLOv8 pipeline for the Gradio view."""
+        """Run restoration + YOLOv8 pipeline inside a ZeroGPU-accelerated worker."""
         if image_rgb is None:
             return None, "Please upload an underwater image."
+
+        backend_main._ensure_models_loaded()
+        if torch.cuda.is_available() and backend_main.device != "cuda":
+            backend_main.device = "cuda"
+            backend_main.enhance_model = backend_main.enhance_model.to("cuda")
+            backend_main.sr_head = backend_main.sr_head.to("cuda")
+
         bgr_img = cv2.cvtColor(np.asarray(image_rgb), cv2.COLOR_RGB2BGR)
         res = backend_main._run_image_pipeline(
             bgr_img=bgr_img,
@@ -43,8 +64,9 @@ try:
 
         detections = res.get("detections", [])
         lines = [
-            f"Detections: {len(detections)} | Retries: {res.get('retries_used', 0)} | "
-            f"Latency: {res.get('latency_seconds', 0):.2f}s | Resolution: {res.get('output_resolution', '')}",
+            f"Device: {res.get('device', 'cpu').upper()} | Detections: {len(detections)} | "
+            f"Retries: {res.get('retries_used', 0)} | Latency: {res.get('latency_seconds', 0):.2f}s | "
+            f"Resolution: {res.get('output_resolution', '')}",
             "",
         ]
         for d in detections:
@@ -54,7 +76,7 @@ try:
     with gr.Blocks(title="Underwater Object Detection") as demo:
         gr.Markdown(
             "## Physics-Informed Restoration & Residual Super-Resolution for Underwater Object Detection\n"
-            "For the full interactive 3D Ocean dashboard, open `/`. Use this `/gradio` view as a lightweight interface."
+            "Open `/` for the full interactive 3D Ocean dashboard, or run GPU-accelerated inference below."
         )
         with gr.Row():
             with gr.Column():
@@ -70,6 +92,10 @@ try:
 
     app = gr.mount_gradio_app(backend_main.app, demo, path="/gradio")
 except ImportError:
+    @spaces.GPU
+    def _zerogpu_probe():
+        return None
+
     app = backend_main.app
 
 backend_main.mount_frontend_spa(app)
