@@ -46,9 +46,12 @@ def run_system_verification():
     print("      ✓ /model-info & /sample-images PASSED")
 
     # 4. Test /enhance-and-detect endpoint with a real ocean image
-    test_img_path = PROJECT_ROOT / "data" / "processed" / "ruod" / "images" / "test" / "010243.jpg"
+    sample_dir = PROJECT_ROOT / "app" / "backend" / "samples"
+    if not sample_dir.exists():
+        sample_dir = PROJECT_ROOT / "data" / "processed" / "ruod" / "images" / "test"
+    test_img_path = sample_dir / "010243.jpg"
     if not test_img_path.exists():
-        test_img_path = list((PROJECT_ROOT / "data" / "processed" / "ruod" / "images" / "test").glob("*.jpg"))[0]
+        test_img_path = list(sample_dir.glob("*.jpg"))[0]
 
     print(f"\n[4/5] Testing POST /enhance-and-detect with Real RUOD Image: {test_img_path.name}...")
     with open(test_img_path, "rb") as f:

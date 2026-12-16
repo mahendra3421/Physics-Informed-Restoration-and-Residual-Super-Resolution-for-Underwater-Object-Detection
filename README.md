@@ -138,12 +138,18 @@ python scripts/train/finetune_yolo_domain_adapted.py --epochs 10 --num_train 600
 python notebooks/colab_training_runner.py --epochs_dncnn 30 --epochs_sr 30 --epochs_yolo 50 --batch_size 16
 ```
 
-### 5. Run Evaluations & API Verification
+### 5. Run Evaluation & API Verification
 ```bash
 python scripts/eval/eval_full_pipeline.py
 python scripts/eval/run_performance_test.py
 python scripts/inference/test_full_system.py
 ```
+
+### 6. Deploy Live for Free (Hugging Face Spaces + Optional Vercel)
+A multi-stage `Dockerfile` (building the React UI + FastAPI + CPU PyTorch + `ffmpeg`) is included at the repository root:
+1. Create a new **Docker Space** at `https://huggingface.co/new-space` (Free `CPU basic · 16 GB RAM`, **Public**).
+2. Connect or push this repository (`Dockerfile` automatically serves the React 3D Ocean UI and FastAPI API on port `7860`).
+3. *(Optional Vercel URL)* Import `app/frontend` into **Vercel** and set `REACT_APP_API_URL` to your Hugging Face Space URL.
 
 ---
 

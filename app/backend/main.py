@@ -1,4 +1,5 @@
 import base64
+import os
 import shutil
 import subprocess
 import sys
@@ -6,12 +7,16 @@ import tempfile
 import time
 from pathlib import Path
 
+os.environ.setdefault("YOLO_CONFIG_DIR", "/tmp/Ultralytics")
+os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib")
+
 import cv2
 import numpy as np
 import torch
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -214,9 +219,16 @@ def model_info():
     }
 
 
+def _get_sample_dir():
+    bundled = PROJECT_ROOT / "app" / "backend" / "samples"
+    if bundled.exists() and any(bundled.glob("*.jpg")):
+        return bundled
+    return PROJECT_ROOT / "data" / "processed" / "ruod" / "images" / "test"
+
+
 @app.get("/sample-images")
 def list_sample_images():
-    sample_dir = PROJECT_ROOT / "data" / "processed" / "ruod" / "images" / "test"
+    sample_dir = _get_sample_dir()
     preferred = ["010243.jpg", "009074.jpg", "000050.jpg", "002121.jpg"]
     available = [name for name in preferred if (sample_dir / name).exists()]
     if not available and sample_dir.exists():
@@ -230,7 +242,7 @@ def test_sample_image(
     use_sr: bool = Form(True),
     conf_threshold: float = Form(0.25),
 ):
-    sample_path = PROJECT_ROOT / "data" / "processed" / "ruod" / "images" / "test" / Path(sample_name).name
+    sample_path = _get_sample_dir() / Path(sample_name).name
     if not sample_path.exists():
         return JSONResponse({"error": f"Sample image '{sample_name}' not found"}, status_code=404)
 
@@ -400,6 +412,24 @@ async def process_video_endpoint(
     })
 
 
+FRONTEND_BUILD_DIR = PROJECT_ROOT / "app" / "frontend" / "build"
+if FRONTEND_BUILD_DIR.exists() and (FRONTEND_BUILD_DIR / "index.html").exists():
+    static_dir = FRONTEND_BUILD_DIR / "static"
+    if static_dir.exists():
+        app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+    @app.get("/")
+    def serve_frontend_root():
+        return FileResponse(str(FRONTEND_BUILD_DIR / "index.html"))
+
+    @app.get("/{full_path:path}")
+    def serve_frontend_spa(full_path: str):
+        candidate = FRONTEND_BUILD_DIR / full_path
+        if candidate.is_file():
+            return FileResponse(str(candidate))
+        return FileResponse(str(FRONTEND_BUILD_DIR / "index.html"))
+
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 7860)))

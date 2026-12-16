@@ -1,0 +1,14 @@
+venv/
+node_modules/
+app/frontend/node_modules/
+app/frontend/build/
+data/
+.git/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+outputs/yolo_train/
+outputs/logs/
+outputs/test_results/
+yolov8n.pt

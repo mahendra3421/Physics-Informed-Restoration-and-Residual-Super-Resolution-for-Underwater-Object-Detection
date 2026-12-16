@@ -3,7 +3,13 @@ import './App.css';
 import OceanScene3D from './components/OceanScene3D';
 import ImageCompareSlider from './components/ImageCompareSlider';
 
-const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:8000';
+const API_BASE =
+  process.env.REACT_APP_API_URL ||
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? window.location.port === '3000'
+      ? 'http://localhost:8000'
+      : ''
+    : '');
 
 const PIPELINE_STAGES = [
   {
