@@ -152,8 +152,13 @@ OCEAN_HEADER_HTML = """
     --button-secondary-text-color: #0f2537 !important;
     --button-secondary-border-color: #d6e4f0 !important;
     --slider-color: #0284c7 !important;
+    --checkbox-background-color: #ffffff !important;
     --checkbox-background-color-selected: #0284c7 !important;
+    --checkbox-border-color: #94a3b8 !important;
     --checkbox-border-color-selected: #0284c7 !important;
+    --input-background-fill: #f6fafd !important;
+    --input-border-color: #d6e4f0 !important;
+    --input-text-color: #0f2537 !important;
     color-scheme: light !important;
   }
   .gradio-container {
@@ -165,6 +170,17 @@ OCEAN_HEADER_HTML = """
   .gradio-container input[type="range"] {
     accent-color: #0284c7 !important;
   }
+  .gradio-container input[type="number"],
+  .gradio-container input[type="text"],
+  .gradio-container textarea {
+    background-color: #f6fafd !important;
+    color: #0f2537 !important;
+    border-color: #d6e4f0 !important;
+  }
+  .gradio-container input[type="checkbox"]:not(:checked) {
+    background-color: #ffffff !important;
+    border-color: #94a3b8 !important;
+  }
   .gradio-container button.primary {
     background: linear-gradient(135deg, #0284c7, #0b6e87) !important;
     color: #ffffff !important;
@@ -174,42 +190,44 @@ OCEAN_HEADER_HTML = """
     color: #0284c7 !important;
     border-bottom-color: #0284c7 !important;
   }
-  .ocean-hero-card {
-    background: linear-gradient(145deg, #031524 0%, #072942 55%, #0a4864 100%);
-    border: 1px solid rgba(56, 189, 248, 0.28);
+  .gradio-container .ocean-hero-card {
+    background: linear-gradient(145deg, #031524 0%, #072942 55%, #0a4864 100%) !important;
+    border: 1px solid rgba(56, 189, 248, 0.28) !important;
     border-radius: 18px;
     padding: 24px 28px;
-    color: #ffffff;
+    color: #ffffff !important;
     box-shadow: 0 18px 42px rgba(4, 24, 42, 0.20);
     margin-bottom: 14px;
   }
-  .ocean-eyebrow {
+  .gradio-container .ocean-eyebrow {
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.10em;
     text-transform: uppercase;
-    color: #38bdf8;
+    color: #38bdf8 !important;
     margin-bottom: 6px;
   }
-  .ocean-hero-title {
+  .gradio-container .ocean-hero-card h1.ocean-hero-title,
+  .gradio-container .ocean-hero-title {
     margin: 0 0 8px 0;
     font-size: 1.55rem;
     font-weight: 750;
     line-height: 1.25;
-    color: #ffffff;
+    color: #ffffff !important;
   }
-  .ocean-hero-sub {
+  .gradio-container .ocean-hero-card p.ocean-hero-sub,
+  .gradio-container .ocean-hero-sub {
     margin: 0 0 14px 0;
     font-size: 0.92rem;
-    color: #bae6fd;
+    color: #bae6fd !important;
   }
-  .ocean-status-pill {
+  .gradio-container .ocean-status-pill {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    background: rgba(16, 185, 129, 0.16);
-    border: 1px solid rgba(16, 185, 129, 0.45);
-    color: #6ee7b7;
+    background: rgba(16, 185, 129, 0.16) !important;
+    border: 1px solid rgba(16, 185, 129, 0.45) !important;
+    color: #6ee7b7 !important;
     font-size: 0.76rem;
     font-weight: 700;
     padding: 5px 12px;
@@ -290,6 +308,7 @@ with gr.Blocks(title="Underwater Object Detection") as demo:
                     with gr.Row():
                         btn_s1 = gr.Button("Sample: Divers (010243)", size="sm")
                         btn_s2 = gr.Button("Sample: Reef (009074)", size="sm")
+                    with gr.Row():
                         btn_s3 = gr.Button("Sample: Marine (000050)", size="sm")
                         btn_s4 = gr.Button("Sample: Benthic (002121)", size="sm")
                 with gr.Column(scale=1):
